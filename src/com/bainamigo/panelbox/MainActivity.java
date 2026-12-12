@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.media.AudioManager;
+import android.media.session.MediaController;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -69,7 +71,7 @@ public class MainActivity extends Activity {
     private TextView aiSummary;
 
     // media
-    private TextView mediaTitle, mediaArtist, playBtn, volLabel;
+    private TextView mediaTitle, mediaArtist, playBtn, volLabel, mediaHint;
     private SeekBar vol;
     private boolean seeking;
 
@@ -337,15 +339,15 @@ public class MainActivity extends Activity {
 
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
-        row.addView(circleBtn("\u23EE", 26, Ui.CARD2, 64, v -> act("media", "cmd", "prev")));
-        playBtn = circleBtn("\u25B6", 30, Ui.CYAN, 80, v -> act("media", "cmd", "playpause"));
+        row.addView(circleBtn("\u23EE", 26, Ui.CARD2, 64, v -> mediaCmd("prev")));
+        playBtn = circleBtn("\u25B6", 30, Ui.CYAN, 80, v -> mediaCmd("playpause"));
         playBtn.setTextColor(Ui.BG);
         row.addView(playBtn);
-        row.addView(circleBtn("\u23ED", 26, Ui.CARD2, 64, v -> act("media", "cmd", "next")));
+        row.addView(circleBtn("\u23ED", 26, Ui.CARD2, 64, v -> mediaCmd("next")));
 
         LinearLayout volRow = new LinearLayout(this);
         volRow.setGravity(Gravity.CENTER_VERTICAL);
-        volRow.addView(circleBtn("\uD83D\uDD07", 18, Ui.CARD2, 44, v -> act("media", "cmd", "mute")));
+        volRow.addView(circleBtn("\uD83D\uDD07", 18, Ui.CARD2, 44, v -> mediaCmd("mute")));
         vol = new SeekBar(this);
         vol.setMax(100);
         volRow.addView(vol, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -367,10 +369,17 @@ public class MainActivity extends Activity {
             @Override
             public void onStopTrackingTouch(SeekBar s) {
                 seeking = false;
-                try {
-                    api.action(new JSONObject().put("type", "media").put("cmd", "vol").put("value", s.getProgress()));
-                } catch (JSONException ignored) {
-                    // plain values
+                if (MediaHub.active(MainActivity.this) != null) {
+                    AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                    int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC,
+                            Math.round(s.getProgress() * max / 100f), 0);
+                } else {
+                    try {
+                        api.action(new JSONObject().put("type", "media").put("cmd", "vol").put("value", s.getProgress()));
+                    } catch (JSONException ignored) {
+                        // plain values
+                    }
                 }
             }
         });
@@ -381,6 +390,18 @@ public class MainActivity extends Activity {
         col.addView(mediaArtist, new LinearLayout.LayoutParams(-1, -2));
         col.addView(row);
         col.addView(volRow, new LinearLayout.LayoutParams(-1, -2));
+        mediaHint = Ui.label(this, "", 13, Ui.DIM, false);
+        mediaHint.setGravity(Gravity.CENTER);
+        mediaHint.setPadding(0, Ui.dp(this, 14), 0, 0);
+        mediaHint.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(
+                        "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+            } catch (ActivityNotFoundException ignored) {
+                // settings door missing on this device
+            }
+        });
+        col.addView(mediaHint);
         return scroller(col);
     }
 
@@ -504,7 +525,47 @@ public class MainActivity extends Activity {
         applyAi(s.optJSONArray("ai"));
     }
 
+    private void mediaCmd(String cmd) {
+        MediaController mc = MediaHub.active(this);
+        if (mc == null) {
+            act("media", "cmd", cmd);
+            return;
+        }
+        MediaController.TransportControls tc = mc.getTransportControls();
+        if ("playpause".equals(cmd)) {
+            if (MediaHub.playing(mc)) tc.pause(); else tc.play();
+        } else if ("next".equals(cmd)) {
+            tc.skipToNext();
+        } else if ("prev".equals(cmd)) {
+            tc.skipToPrevious();
+        } else if ("mute".equals(cmd)) {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                    AudioManager.ADJUST_TOGGLE_MUTE, 0);
+        }
+        h.postDelayed(() -> applyMedia(null), 350);
+    }
+
     private void applyMedia(JSONObject m) {
+        MediaController mc = MediaHub.active(this);
+        if (mediaHint != null) {
+            mediaHint.setText(MediaHub.accessGranted(this) ? ""
+                    : "Tap here to allow notification access \u2014 "
+                    + "PanelBox then shows music playing on this phone.");
+        }
+        if (mc != null) {
+            String t = MediaHub.title(mc);
+            mediaTitle.setText(t.isEmpty() ? "Nothing playing" : t);
+            mediaArtist.setText(MediaHub.artist(mc));
+            playBtn.setText(MediaHub.playing(mc) ? "\u23F8" : "\u25B6");
+            if (!seeking) {
+                AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                int cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+                if (max > 0) vol.setProgress(Math.round(cur * 100f / max));
+            }
+            return;
+        }
         if (m == null) return;
         String title = m.optString("title", "");
         mediaTitle.setText(title.isEmpty() ? "Nothing playing" : title);
