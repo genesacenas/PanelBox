@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
 
     /** name, url, glyph. Edit freely: tap opens on the phone, long-press opens on the PC. */
     private static final String[][] PLATFORMS = {
+            {"Muse", "https://muse.ai", "\u2727"},
             {"Claude", "https://claude.ai", "\u2733"},
             {"ChatGPT", "https://chatgpt.com", "\u25CE"},
             {"Gemini", "https://gemini.google.com", "\u2726"},
@@ -331,7 +332,9 @@ public class MainActivity extends Activity {
 
         mediaTitle = Ui.label(this, "Nothing playing", 24, Ui.TEXT, true);
         mediaTitle.setSingleLine(true);
-        mediaTitle.setEllipsize(TextUtils.TruncateAt.END);
+        mediaTitle.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        mediaTitle.setMarqueeRepeatLimit(-1);
+        mediaTitle.setSelected(true);
         mediaTitle.setGravity(Gravity.CENTER);
         mediaArtist = Ui.label(this, "", 15, Ui.DIM, false);
         mediaArtist.setSingleLine(true);
