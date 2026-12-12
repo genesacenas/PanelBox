@@ -437,7 +437,7 @@ public class MainActivity extends Activity {
             b.addView(centered(Ui.label(this, name, 12, Ui.TEXT, false)));
             b.setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                openHere(url);
+                if ("Muse".equals(name)) openMuseApp(url); else openHere(url);
             });
             b.setOnLongClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -461,6 +461,17 @@ public class MainActivity extends Activity {
     private TextView centered(TextView t) {
         t.setGravity(Gravity.CENTER);
         return t;
+    }
+
+    /** Muse tile opens the installed Muse app (our conversation), web as fallback. */
+    private void openMuseApp(String fallbackUrl) {
+        Intent i = getPackageManager().getLaunchIntentForPackage("com.facebook.aura");
+        if (i != null) {
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } else {
+            openHere(fallbackUrl);
+        }
     }
 
     private void openHere(String url) {
