@@ -4,7 +4,11 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.media.session.MediaController;
 import android.net.Uri;
 import android.os.Bundle;
@@ -539,6 +543,37 @@ public class MainActivity extends Activity {
         applyAi(s.optJSONArray("ai"));
     }
 
+    /** Phone-native Deck doors: torch and vibrate need no agent, no Termux:API. */
+    private boolean nativeShortcut(String id) {
+        try {
+            if ("torch-on".equals(id) || "torch-off".equals(id)) {
+                CameraManager cm = (CameraManager) getSystemService(CAMERA_SERVICE);
+                for (String cid : cm.getCameraIdList()) {
+                    Boolean flash = cm.getCameraCharacteristics(cid)
+                            .get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                    if (flash != null && flash) {
+                        cm.setTorchMode(cid, "torch-on".equals(id));
+                        return true;
+                    }
+                }
+                toast("No flashlight on this device");
+                return true;
+            }
+            if ("vibrate".equals(id)) {
+                Vibrator vib = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (vib != null) {
+                    vib.vibrate(VibrationEffect.createOneShot(
+                            400, VibrationEffect.DEFAULT_AMPLITUDE));
+                }
+                return true;
+            }
+        } catch (Exception e) {
+            toast("Shortcut failed: " + e.getMessage());
+            return true;
+        }
+        return false;
+    }
+
     private void mediaCmd(String cmd) {
         MediaController mc = MediaHub.active(this);
         if (mc == null) {
@@ -611,7 +646,7 @@ public class MainActivity extends Activity {
                 v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                 v.setAlpha(0.4f);
                 v.animate().alpha(1f).setDuration(220).start();
-                act("shortcut", "id", id);
+                if (!nativeShortcut(id)) act("shortcut", "id", id);
             });
             cell(deckGrid, b, 90);
         }
