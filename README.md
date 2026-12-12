@@ -40,3 +40,19 @@ also creates a release. For updates that install over the old version, add secre
 - AI activity is best-effort: process names plus the tools' local session folders. Claude Code token counts
   are approximate. Subscription usage percentages for cloud chat apps are not available to local tools.
 - Edit the platform list in `MainActivity.java` (`PLATFORMS`).
+
+## Phone agent (Termux, same phone)
+
+No PC? The phone can monitor itself. `agent/panelbox_phone_agent.py` runs in
+Termux on the same phone as the app — Python standard library only, no pip,
+no psutil (psutil has no Android build). It reads /proc and /sys directly and
+binds to 127.0.0.1 only, so nothing leaves the phone.
+
+    cp agent/panelbox_phone_agent.py ~
+    python ~/panelbox_phone_agent.py
+
+It prints address, port and token. In PanelBox tap the gear and enter
+127.0.0.1, 8765, and that token. RAM, disk and battery report live; network
+reads 0 and CPU stays dark where Android locks /proc/stat and /proc/loadavg.
+Shortcuts live in `~/.panelbox-phone.json`; the app can only trigger IDs
+listed there.
