@@ -559,7 +559,10 @@ public class MainActivity extends Activity {
                 toast("No flashlight on this device");
                 return true;
             }
-            if ("vibrate".equals(id)) {
+            if ("github".equals(id)) { openHere("https://github.com/genesacenas"); return true; }
+        if ("facebook".equals(id)) { openHere("https://www.facebook.com"); return true; }
+        if ("youtube".equals(id)) { openHere("https://www.youtube.com"); return true; }
+        if ("vibrate".equals(id)) {
                 Vibrator vib = (Vibrator) getSystemService(VIBRATOR_SERVICE);
                 if (vib != null) {
                     vib.vibrate(VibrationEffect.createOneShot(
