@@ -1,5 +1,8 @@
 # PanelBox
 
+![PanelBox](docs/panelbox-poster.png)
+
+
 Turn an old Android phone into a desk panel for your PC: live CPU, GPU, RAM, network and disk,
 media controls and volume, a touch shortcut deck, and AI activity (Claude Code, Codex CLI, Gemini CLI,
 Copilot CLI, Aider, Cursor, Ollama, LM Studio) plus one-tap launchers for Claude, ChatGPT, Gemini,
