@@ -159,6 +159,28 @@ def battery():
     return None
 
 
+def cpu_freq_pct():
+    """Android locks /proc/stat and loadavg; cpufreq sysfs stays open.
+    Percent = current clock / max clock, averaged over cores."""
+    import glob
+    ratios = []
+    for cur_path in sorted(glob.glob(
+            "/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq")):
+        try:
+            with open(cur_path) as f:
+                cur = int(f.read().strip())
+            with open(cur_path.replace("scaling_cur_freq",
+                                       "scaling_max_freq")) as f:
+                mx = int(f.read().strip())
+            if mx > 0:
+                ratios.append(cur * 100.0 / mx)
+        except Exception:
+            continue
+    if not ratios:
+        raise OSError("cpufreq unavailable")
+    return round(sum(ratios) / len(ratios), 1)
+
+
 def loadavg_pct():
     with open("/proc/loadavg") as f:
         load1 = float(f.read().split()[0])
@@ -186,7 +208,10 @@ def stats_loop():
             try:
                 put("cpu", {"pct": loadavg_pct(), "temp": cpu_temp()})
             except Exception:
-                pass
+                try:
+                    put("cpu", {"pct": cpu_freq_pct(), "temp": cpu_temp()})
+                except Exception:
+                    pass
         try:
             put("ram", mem_info())
         except Exception:
